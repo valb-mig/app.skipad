@@ -1,8 +1,12 @@
 package com.valb.skipad;
 
 import android.app.Activity;
+import android.app.StatusBarManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -10,6 +14,9 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.function.Consumer;
 
 /**
  * Tela única: explica o app e abre as configurações de Acessibilidade
@@ -37,7 +44,9 @@ public class MainActivity extends Activity {
         TextView info = new TextView(this);
         info.setText("Pula automaticamente os anúncios do YouTube.\n\n"
                 + "Ative o serviço \"Skip Ad\" na tela de Acessibilidade "
-                + "que vai abrir. Depois é só usar o YouTube normalmente.");
+                + "que vai abrir. Depois é só usar o YouTube normalmente.\n\n"
+                + "Para pausar e religar, use o botão \"Skip Ad\" "
+                + "nas configurações rápidas da barra de notificações.");
         info.setTextColor(Color.parseColor("#BBBBBB"));
         info.setTextSize(16);
         info.setGravity(Gravity.CENTER);
@@ -60,7 +69,42 @@ public class MainActivity extends Activity {
         root.addView(title);
         root.addView(info);
         root.addView(btn);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            root.addView(tileButton());
+        }
         setContentView(root);
+    }
+
+    private Button tileButton() {
+        Button btn = new Button(this);
+        btn.setText("Adicionar nas configurações rápidas");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(12);
+        btn.setLayoutParams(lp);
+        btn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                StatusBarManager sbm = getSystemService(StatusBarManager.class);
+                sbm.requestAddTileService(
+                        new ComponentName(MainActivity.this, SkipAdTile.class),
+                        getString(R.string.app_name),
+                        Icon.createWithResource(MainActivity.this, R.drawable.ic_tile),
+                        getMainExecutor(),
+                        new Consumer<Integer>() {
+                            @Override
+                            public void accept(Integer result) {
+                                if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
+                                    Toast.makeText(MainActivity.this,
+                                            "Já está nas configurações rápidas.",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            }
+                        });
+            }
+        });
+        return btn;
     }
 
     private int dp(int value) {

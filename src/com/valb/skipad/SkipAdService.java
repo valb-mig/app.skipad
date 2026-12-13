@@ -1,9 +1,13 @@
 package com.valb.skipad;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.Context;
+import android.content.pm.ServiceInfo;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.List;
@@ -45,9 +49,35 @@ public class SkipAdService extends AccessibilityService {
     private static final long CLICK_COOLDOWN_MS = 700;
     private long lastClickAt = 0;
 
+    private static final String PREFS = "skipad";
+    private static final String KEY_ACTIVE = "active";
+
+    static boolean isActive(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ACTIVE, true);
+    }
+
+    static void setActive(Context ctx, boolean active) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ACTIVE, active).apply();
+    }
+
+    static boolean isEnabledInSettings(Context ctx) {
+        AccessibilityManager am = (AccessibilityManager) ctx.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (am == null) return false;
+        for (AccessibilityServiceInfo info
+                : am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+            ServiceInfo si = info.getResolveInfo().serviceInfo;
+            if (ctx.getPackageName().equals(si.packageName)
+                    && SkipAdService.class.getName().equals(si.name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
+        if (!isActive(this)) return;
         CharSequence pkg = event.getPackageName();
         if (pkg == null || !YT.contentEquals(pkg)) return;
 
