@@ -55,6 +55,19 @@ adb install -r -g skipad.apk
 Depois ative em **Configurações → Acessibilidade → Skip Ad**. No Android 13+ pode ser
 necessário liberar "configurações restritas" no *App info* do app (por ser instalado fora da Play Store).
 
+### Botão nas configurações rápidas
+
+O app tem um botão **Skip Ad** nas configurações rápidas (o painel da barra de notificações)
+que pausa e religa o serviço sem precisar ir na Acessibilidade. Se o serviço ainda não estiver
+ativado, o botão abre a tela de Acessibilidade. No Android 13+ dá para adicionar o botão pela
+tela do app; nas versões anteriores, use o lápis de edição do painel.
+
+Via adb:
+
+```bash
+adb shell cmd statusbar add-tile com.valb.skipad/com.valb.skipad.SkipAdTile
+```
+
 Para ativar direto via adb (útil em testes):
 
 ```bash
@@ -72,6 +85,7 @@ art/logo.svg                     # logo (fonte)
 res/                             # ícones + config do serviço + strings
 src/com/valb/skipad/
   ├── SkipAdService.java         # detecção e clique
+  ├── SkipAdTile.java            # botão de pausar/religar nas configurações rápidas
   └── MainActivity.java          # tela que abre a Acessibilidade
 ```
 
